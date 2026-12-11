@@ -6,6 +6,7 @@ import android.net.VpnService;
 import android.os.ParcelFileDescriptor;
 
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.util.Set;
 
 public class ShieldService extends VpnService {
@@ -39,6 +40,7 @@ public class ShieldService extends VpnService {
 
         Builder b = new Builder()
                 .setSession("GameNet Shield")
+                .setBlocking(true)
                 .addAddress("10.77.0.2", 32)
                 .addRoute("0.0.0.0", 0);
         try {
@@ -70,8 +72,16 @@ public class ShieldService extends VpnService {
         final ParcelFileDescriptor fd = tun;
         t = new Thread(() -> {
             try (FileInputStream in = new FileInputStream(fd.getFileDescriptor())) {
+                FileOutputStream out = new FileOutputStream(fd.getFileDescriptor());
                 byte[] buf = new byte[32767];
-                while (in.read(buf) >= 0) {
+                int len;
+                while ((len = in.read(buf)) >= 0) {
+                    if (len == 0) {
+                        Thread.sleep(20);
+                        continue;
+                    }
+                    byte[] r = Unreach.reply(buf, len);
+                    if (r != null) out.write(r);
                 }
             } catch (Exception e) {
             }
