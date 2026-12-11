@@ -6,6 +6,7 @@ import android.net.VpnService;
 import android.os.ParcelFileDescriptor;
 
 import java.io.FileInputStream;
+import java.util.Set;
 
 public class ShieldService extends VpnService {
 
@@ -33,6 +34,9 @@ public class ShieldService extends VpnService {
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (running) return START_NOT_STICKY;
 
+        Set<String> sel = getSharedPreferences("gnl", MODE_PRIVATE).getStringSet("shield_apps", null);
+        String[] list = sel != null ? sel.toArray(new String[0]) : APPS;
+
         Builder b = new Builder()
                 .setSession("GameNet Shield")
                 .addAddress("10.77.0.2", 32)
@@ -44,7 +48,7 @@ public class ShieldService extends VpnService {
         }
 
         int n = 0;
-        for (String p : APPS) {
+        for (String p : list) {
             try {
                 b.addAllowedApplication(p);
                 n++;
